@@ -1,0 +1,561 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RRTechnology | Interactive OS</title>
+  <style>
+    :root {
+      --bg: #060b14;
+      --window-bg: rgba(15, 23, 42, 0.94);
+      --window-header: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #00f0ff;
+      --accent-hover: #0284c7;
+      --border: #1e3a5f;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      /* Technical Cyber Grid + Circuit Accent Background */
+      background-image: 
+        radial-gradient(circle at 50% 35%, rgba(0, 240, 255, 0.12) 0%, transparent 55%),
+        linear-gradient(rgba(0, 240, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(rgba(0, 240, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 80px 80px, 80px 80px, 20px 20px, 20px 20px;
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Subtle Center Watermark */
+    #bg-watermark {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Courier New', monospace;
+      font-size: clamp(28px, 5vw, 56px);
+      font-weight: 800;
+      letter-spacing: 6px;
+      color: rgba(0, 240, 255, 0.05);
+      pointer-events: none;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* Desktop Area */
+    #desktop {
+      flex: 1;
+      position: relative;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 20px;
+    }
+
+    /* Desktop Icons */
+    .desktop-icon {
+      width: 96px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      padding: 10px 6px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .desktop-icon:hover {
+      background: rgba(0, 240, 255, 0.08);
+      border-color: rgba(0, 240, 255, 0.25);
+    }
+
+    .icon-emoji {
+      font-size: 36px;
+      margin-bottom: 6px;
+    }
+
+    .icon-label {
+      font-size: 13px;
+      font-weight: 500;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    /* Windows */
+    .window {
+      position: absolute;
+      width: 580px;
+      max-width: 92vw;
+      background: var(--window-bg);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7), 0 0 15px rgba(0, 240, 255, 0.08);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .window.active {
+      display: flex;
+    }
+
+    .window-header {
+      background: var(--window-header);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: grab;
+    }
+
+    .window-header:active {
+      cursor: grabbing;
+    }
+
+    .window-title {
+      font-size: 13px;
+      font-family: 'Courier New', monospace;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .close-btn {
+      background: #ef4444;
+      border: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .close-btn:hover {
+      background: #dc2626;
+    }
+
+    .window-body {
+      padding: 20px;
+      max-height: 72vh;
+      overflow-y: auto;
+      user-select: text;
+      line-height: 1.6;
+    }
+
+    /* Project & Support Cards */
+    .project-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .project-card {
+      background: rgba(6, 11, 20, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      transition: border-color 0.2s;
+    }
+
+    .project-card:hover {
+      border-color: var(--accent);
+    }
+
+    .project-card h4 {
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .project-card p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .tag {
+      display: inline-block;
+      background: rgba(0, 240, 255, 0.1);
+      color: var(--accent);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      margin-right: 4px;
+    }
+
+    /* Support Form Elements */
+    .support-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .support-form select,
+    .support-form input,
+    .support-form textarea {
+      width: 100%;
+      background: #060b14;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .support-form select:focus,
+    .support-form input:focus,
+    .support-form textarea:focus {
+      border-color: var(--accent);
+    }
+
+    #support-status {
+      font-size: 13px;
+      color: #4ade80;
+      display: none;
+      margin-top: 8px;
+    }
+
+    /* Terminal Styling */
+    #terminal-output {
+      background: #04080f;
+      color: #4ade80;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      height: 220px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+
+    .terminal-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    #terminal-input {
+      flex: 1;
+      background: #04080f;
+      border: 1px solid var(--border);
+      color: #4ade80;
+      font-family: 'Courier New', monospace;
+      padding: 8px;
+      border-radius: 4px;
+      outline: none;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #060b14;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+      text-decoration: none;
+      display: inline-block;
+      transition: background 0.2s;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+      color: white;
+    }
+
+    /* Taskbar */
+    #taskbar {
+      height: 42px;
+      background: rgba(6, 11, 20, 0.95);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      font-size: 13px;
+    }
+
+    .start-badge {
+      font-family: 'Courier New', monospace;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="bg-watermark">RRTechnology // SYSTEM</div>
+
+  <!-- Desktop Icons -->
+  <div id="desktop">
+    <div class="desktop-icon" onclick="openWindow('win-about')">
+      <div class="icon-emoji">⚡</div>
+      <div class="icon-label">About Us</div>
+    </div>
+
+    <div class="desktop-icon" onclick="openWindow('win-projects')">
+      <div class="icon-emoji">💻</div>
+      <div class="icon-label">Projects</div>
+    </div>
+
+    <div class="desktop-icon" onclick="openWindow('win-support')">
+      <div class="icon-emoji">🛠️</div>
+      <div class="icon-label">Need Support?</div>
+    </div>
+
+    <div class="desktop-icon" onclick="openWindow('win-terminal')">
+      <div class="icon-emoji">⌨️</div>
+      <div class="icon-label">Terminal</div>
+    </div>
+
+    <div class="desktop-icon" onclick="openWindow('win-contact')">
+      <div class="icon-emoji">✉️</div>
+      <div class="icon-label">Contact</div>
+    </div>
+  </div>
+
+  <!-- Window 1: About RRTechnology -->
+  <div class="window active" id="win-about" style="top: 60px; left: 160px; z-index: 10;">
+    <div class="window-header" onmousedown="startDrag(event, 'win-about')">
+      <div class="window-title">⚡ RRTechnology</div>
+      <button class="close-btn" onclick="closeWindow('win-about')"></button>
+    </div>
+    <div class="window-body">
+      <h2>Welcome to RRTechnology</h2>
+      <p style="color: var(--accent); font-size: 13px; font-family: monospace; margin: 6px 0 14px;">SOFTWARE • WEB SOLUTIONS • TECHNICAL SUPPORT</p>
+      <p>At <strong>RRTechnology</strong>, we build modern web applications, custom software tools, and reliable technical solutions tailored to your goals.</p>
+      <p style="margin-top: 10px;">Explore our desktop workspace to view what we support with, request technical support, or ask for what support you need.</p>
+      <div style="margin-top: 16px; display: flex; gap: 10px;">
+        <button class="btn" onclick="openWindow('win-support')">Request Support →</button>
+        <button class="btn" style="background: transparent; color: var(--accent); border: 1px solid var(--accent);" onclick="openWindow('win-projects')">VIEW WHAT WE SUPPORT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Window 2: Projects -->
+  <div class="window" id="win-projects" style="top: 90px; left: 220px;">
+    <div class="window-header" onmousedown="startDrag(event, 'win-projects')">
+      <div class="window-title">💻 RRTechnology_Projects</div>
+      <button class="close-btn" onclick="closeWindow('win-projects')"></button>
+    </div>
+    <div class="window-body">
+      <h3>Featured Projects</h3>
+      <div class="project-grid">
+        <div class="project-card">
+          <h4>Custom Web Platforms</h4>
+          <p>Responsive, high-speed websites built with clean HTML, CSS, and JavaScript.</p>
+          <span class="tag">Web Dev</span><span class="tag">Frontend</span>
+        </div>
+        <div class="project-card">
+          <h4>Python Automation Suite</h4>
+          <p>Automated scripts for data processing, reporting, and workflow optimization.</p>
+          <span class="tag">Python</span><span class="tag">Automation</span>
+        </div>
+        <div class="project-card">
+          <h4>System Diagnostics Tool</h4>
+          <p>Lightweight utilities designed to monitor performance and resolve bottlenecks.</p>
+          <span class="tag">Systems</span><span class="tag">Tools</span>
+        </div>
+        <div class="project-card">
+          <h4>UI/UX Interface Kit</h4>
+          <p>Modern dark-mode dashboards and interactive user interface components.</p>
+          <span class="tag">UI/UX</span><span class="tag">Design</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Window 3: What Kind of Support Do You Need? -->
+  <div class="window" id="win-support" style="top: 110px; left: 260px;">
+    <div class="window-header" onmousedown="startDrag(event, 'win-support')">
+      <div class="window-title">🛠️ Support_Center.sys</div>
+      <button class="close-btn" onclick="closeWindow('win-support')"></button>
+    </div>
+    <div class="window-body">
+      <h3>What Kind of Support Do You Need?</h3>
+      <p style="font-size: 13px; color: var(--muted); margin-top: 4px;">Select a service category below or send us your requirements directly.</p>
+      
+      <div class="project-grid">
+        <div class="project-card">
+          <h4>🌐 Web Development</h4>
+          <p>New websites, landing pages, bug fixes, or UI redesigns.</p>
+        </div>
+        <div class="project-card">
+          <h4>⚙️ Software & Python</h4>
+          <p>Custom scripts, task automation, and backend integration.</p>
+        </div>
+        <div class="project-card">
+          <h4>🔧 IT & Tech Troubleshooting</h4>
+          <p>System setup, performance tuning, and technical consulting.</p>
+        </div>
+        <div class="project-card">
+          <h4>🎨 Digital & Brand Design</h4>
+          <p>Logos, social graphics, and clean visual layouts.</p>
+        </div>
+      </div>
+
+      <form class="support-form" onsubmit="submitSupport(event)">
+        <select id="support-type" required>
+          <option value="" disabled selected>-- Choose Support Type --</option>
+          <option value="Web Development">Web Development & Website Fixes</option>
+          <option value="Software & Automation">Software & Python Automation</option>
+          <option value="Technical Troubleshooting">Technical Troubleshooting & Setup</option>
+          <option value="Custom Project Inquiry">Custom Project Inquiry</option>
+        </select>
+        <input type="text" id="support-contact" placeholder="Your Name or Email" required />
+        <textarea id="support-details" rows="3" placeholder="Briefly describe what you need help with..." required></textarea>
+        <button type="submit" class="btn">Submit Support Request</button>
+        <div id="support-status">✓ Request logged! RRTechnology will get back to you shortly.</div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Window 4: Interactive Terminal -->
+  <div class="window" id="win-terminal" style="top: 130px; left: 300px;">
+    <div class="window-header" onmousedown="startDrag(event, 'win-terminal')">
+      <div class="window-title">⌨️ sushant958x@gmail.com:~</div>
+      <button class="close-btn" onclick="closeWindow('win-terminal')"></button>
+    </div>
+    <div class="window-body">
+      <div id="terminal-output">
+        <div>RRTechnology OS Terminal [Version 2.0]</div>
+        <div>Type <strong>help</strong> and press Enter to see available commands.</div><br/>
+      </div>
+      <div class="terminal-input-row">
+        <input type="text" id="terminal-input" placeholder="Type a command (help, services, projects, clear)..." onkeydown="handleTerminal(event)" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Window 5: Contact -->
+  <div class="window" id="win-contact" style="top: 150px; left: 340px;">
+    <div class="window-header" onmousedown="startDrag(event, 'win-contact')">
+      <div class="window-title">✉️ Contact_RRTechnology</div>
+      <button class="close-btn" onclick="closeWindow('win-contact')"></button>
+    </div>
+    <div class="window-body">
+      <h3>Contact RRTechnology</h3>
+      <p style="color: var(--muted); margin: 8px 0 16px;">Reach out for collaborations, custom builds, or technical support:</p>
+      <p><strong>Email:</strong> support@example.com</p>
+      <p><strong>GitHub:</strong> github.com</p>
+      <p style="margin-bottom: 16px;"><strong>Website:</strong> RRTechnology</p>
+      <a href="mailto:support@example.com" class="btn">Email RRTechnology</a>
+    </div>
+  </div>
+
+  <!-- Bottom Taskbar -->
+  <div id="taskbar">
+    <div class="start-badge">⚡ RRTechnology OS</div>
+    <div id="clock"></div>
+  </div>
+
+  <script>
+    // --- Window Management ---
+    let highestZ = 20;
+
+    function openWindow(id) {
+      const win = document.getElementById(id);
+      win.classList.add('active');
+      highestZ++;
+      win.style.zIndex = highestZ;
+    }
+
+    function closeWindow(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    // --- Draggable Windows ---
+    let draggedWin = null, offsetX = 0, offsetY = 0;
+
+    function startDrag(e, id) {
+      draggedWin = document.getElementById(id);
+      highestZ++;
+      draggedWin.style.zIndex = highestZ;
+      offsetX = e.clientX - draggedWin.offsetLeft;
+      offsetY = e.clientY - draggedWin.offsetTop;
+    }
+
+    document.addEventListener('mousemove', (e) => {
+      if (!draggedWin) return;
+      draggedWin.style.left = (e.clientX - offsetX) + 'px';
+      draggedWin.style.top = (e.clientY - offsetY) + 'px';
+    });
+
+    document.addEventListener('mouseup', () => {
+      draggedWin = null;
+    });
+
+    // --- Support Form Handler ---
+    function submitSupport(e) {
+      e.preventDefault();
+      const status = document.getElementById('support-status');
+      status.style.display = 'block';
+      e.target.reset();
+    }
+
+    // --- Live Clock ---
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // --- Interactive Terminal ---
+    function handleTerminal(e) {
+      if (e.key !== 'Enter') return;
+      const input = document.getElementById('terminal-input');
+      const output = document.getElementById('terminal-output');
+      const cmd = input.value.trim().toLowerCase();
+      input.value = '';
+
+      output.innerHTML += `<div><span style="color:#00f0ff;">$</span> ${cmd}</div>`;
+
+      const responses = {
+        help: 'Available commands: <b>services</b>, <b>support</b>, <b>projects</b>, <b>about</b>, <b>clear</b>',
+        services: 'RRTechnology offers: Web Development, Python Automation, Tech Support & UI Design.',
+        support: 'Opening Support Center window...',
+        projects: 'Opening Projects window...',
+        about: 'RRTechnology — Modern software, web solutions, and technical support.'
+      };
+
+      if (cmd === 'clear') {
+        output.innerHTML = '';
+      } else if (responses[cmd]) {
+        output.innerHTML += `<div>${responses[cmd]}</div><br/>`;
+        if (cmd === 'projects') openWindow('win-projects');
+        if (cmd === 'support') openWindow('win-support');
+      } else {
+        output.innerHTML += `<div>Command not found. Type <b>help</b>.</div><br/>`;
+      }
+      output.scrollTop = output.scrollHeight;
+    }
+  </script>
+</body>
+</html>
